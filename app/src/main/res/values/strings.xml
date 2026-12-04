@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">ShieldPulse</string>
+    <string name="tagline">Daily Security &amp; Privacy Checkups</string>
+    <string name="nav_checkups">Checkups</string>
+    <string name="nav_news">Briefings</string>
+    <string name="nav_rewards">Vault</string>
+    <string name="nav_ranks">Ranks</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="share_progress">Share Progress</string>
+    <string name="cd_shield_hero">ShieldPulse security command illustration</string>
+    <string name="cd_news_banner">Cybersecurity news briefings header illustration</string>
+    <string name="cd_rewards_banner">Security rewards vault header illustration</string>
+    <string name="cd_share_button">Share security score and badges</string>
+    <string name="cd_refresh_news">Refresh live security briefings</string>
+    <string name="widget_name">ShieldPulse Scan &amp; Cache</string>
+    <string name="cd_open_storage">Open Android system storage manager</string>
+</resources>

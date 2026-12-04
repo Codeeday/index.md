@@ -1,0 +1,289 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny everything unless explicitly allowed
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list &&
+             listVal.size() <= maxLen &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.points is int && data.points >= 0 && data.points <= 10000000 &&
+             data.lifetimePoints is int && data.lifetimePoints >= 0 && data.lifetimePoints <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             (!('streakFreezes' in data) || (data.streakFreezes is int && data.streakFreezes >= 0 && data.streakFreezes <= 3)) &&
+             (!('claimedMilestoneDays' in data) || isValidStringList(data.claimedMilestoneDays, 10)) &&
+             data.lastCheckupDate is string && data.lastCheckupDate.size() <= 10 &&
+             data.activeThemeId is string && data.activeThemeId.size() >= 1 && data.activeThemeId.size() <= 40 &&
+             data.unlockedThemeIds is list && data.unlockedThemeIds.size() >= 1 && data.unlockedThemeIds.size() <= 10 && data.unlockedThemeIds[0] is string &&
+             isValidStringList(data.unlockedBadgeIds, 30) &&
+             isValidStringList(data.completedCheckupIdsToday, 20) &&
+             isValidStringList(data.readArticleIds, 60) &&
+             (!('quizCompletedArticleIds' in data) || isValidStringList(data.quizCompletedArticleIds, 60)) &&
+             data.totalCheckupsCompleted is int && data.totalCheckupsCompleted >= 0 && data.totalCheckupsCompleted <= 100000 &&
+             data.totalArticlesRead is int && data.totalArticlesRead >= 0 && data.totalArticlesRead <= 100000 &&
+             (!('proUnlocked' in data) || data.proUnlocked is bool) &&
+             (!('proProductId' in data) || (data.proProductId is string && data.proProductId.size() <= 64)) &&
+             (!('rankCardStyleId' in data) || data.rankCardStyleId in ['classic', 'cyber_grid', 'gold_apex']) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomCheckup(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.note is string && data.note.size() <= 200 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 30 &&
+             data.lastCompletedDate is string && data.lastCompletedDate.size() <= 10 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRedemptionRecord(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.rewardId is string && data.rewardId.size() >= 1 && data.rewardId.size() <= 64 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 60 &&
+             data.category in ['DISCOUNT', 'COUPON', 'THEME', 'STREAK_PERK'] &&
+             data.promoCode is string && data.promoCode.size() >= 1 && data.promoCode.size() <= 40 &&
+             data.pointsSpent is int && data.pointsSpent >= 0 && data.pointsSpent <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDailyCheckupLog(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.dateKey is string && data.dateKey.size() == 10 &&
+             isValidStringList(data.completedIds, 20) &&
+             data.pointsEarned is int && data.pointsEarned >= 0 && data.pointsEarned <= 5000 &&
+             data.allCompleted is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.avatarInitials is string && data.avatarInitials.size() >= 1 && data.avatarInitials.size() <= 3 &&
+             data.lifetimePoints is int && data.lifetimePoints >= 0 && data.lifetimePoints <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.checkupsCompleted is int && data.checkupsCompleted >= 0 && data.checkupsCompleted <= 100000 &&
+             data.articlesRead is int && data.articlesRead >= 0 && data.articlesRead <= 100000 &&
+             data.badgeCount is int && data.badgeCount >= 0 && data.badgeCount <= 100 &&
+             data.rankTier in ['Sentinel', 'Guardian', 'Vanguard', 'Cipher', 'Apex'] &&
+             data.featuredBadgeId is string && data.featuredBadgeId.size() <= 64 &&
+             data.publicVisible is bool &&
+             (!('proSupporter' in data) || data.proSupporter is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- COLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'points', 'lifetimePoints',
+                         'streakDays', 'streakFreezes', 'claimedMilestoneDays',
+                         'lastCheckupDate', 'activeThemeId',
+                         'unlockedThemeIds', 'unlockedBadgeIds', 'completedCheckupIdsToday',
+                         'readArticleIds', 'quizCompletedArticleIds',
+                         'totalCheckupsCompleted', 'totalArticlesRead',
+                         'proUnlocked', 'proProductId', 'rankCardStyleId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'points', 'lifetimePoints',
+                         'streakDays', 'streakFreezes', 'claimedMilestoneDays',
+                         'lastCheckupDate', 'activeThemeId',
+                         'unlockedThemeIds', 'unlockedBadgeIds', 'completedCheckupIdsToday',
+                         'readArticleIds', 'quizCompletedArticleIds',
+                         'totalCheckupsCompleted', 'totalArticlesRead',
+                         'proUnlocked', 'proProductId', 'rankCardStyleId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'points', 'lifetimePoints',
+                         'streakDays', 'streakFreezes', 'claimedMilestoneDays',
+                         'lastCheckupDate', 'activeThemeId',
+                         'unlockedThemeIds', 'unlockedBadgeIds', 'completedCheckupIdsToday',
+                         'readArticleIds', 'quizCompletedArticleIds',
+                         'totalCheckupsCompleted', 'totalArticlesRead',
+                         'proUnlocked', 'proProductId', 'rankCardStyleId',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /redemptions/{redemptionId} {
+        allow get: if isOwner(userId) && isValidId(redemptionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(redemptionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'rewardId', 'title', 'partnerName',
+                           'category', 'promoCode', 'pointsSpent',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'rewardId', 'title', 'partnerName',
+                           'category', 'promoCode', 'pointsSpent',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidRedemptionRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(redemptionId) &&
+                         isValidRedemptionRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['promoCode', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(redemptionId);
+      }
+
+      match /checkup_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateKey', 'completedIds',
+                           'pointsEarned', 'allCompleted',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateKey', 'completedIds',
+                           'pointsEarned', 'allCompleted',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidDailyCheckupLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidDailyCheckupLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'completedIds', 'pointsEarned', 'allCompleted', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /custom_checkups/{checkupId} {
+        allow get: if isOwner(userId) && isValidId(checkupId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(checkupId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'note', 'category',
+                           'lastCompletedDate', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'note', 'category',
+                           'lastCompletedDate', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCustomCheckup(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(checkupId) &&
+                         isValidCustomCheckup(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'note', 'category', 'lastCompletedDate', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(checkupId);
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || existing().publicVisible == true);
+      allow list: if isSignedIn() && existing().publicVisible == true;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'avatarInitials',
+                         'lifetimePoints', 'streakDays', 'checkupsCompleted',
+                         'articlesRead', 'badgeCount', 'rankTier',
+                         'featuredBadgeId', 'publicVisible', 'proSupporter',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarInitials',
+                         'lifetimePoints', 'streakDays', 'checkupsCompleted',
+                         'articlesRead', 'badgeCount', 'rankTier',
+                         'featuredBadgeId', 'publicVisible', 'proSupporter',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarInitials', 'lifetimePoints',
+                         'streakDays', 'checkupsCompleted', 'articlesRead',
+                         'badgeCount', 'rankTier', 'featuredBadgeId',
+                         'publicVisible', 'proSupporter', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

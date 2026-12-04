@@ -1,0 +1,377 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private security and privacy progress, points, streaks, freeze shields, milestones, unlocked themes, badges, and daily checkup state for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional user email stored strictly in the owner-only private profile."
+        },
+        "points": {
+          "type": "integer",
+          "description": "Current spendable security and privacy reward points."
+        },
+        "lifetimePoints": {
+          "type": "integer",
+          "description": "Total cumulative points earned across all checkups, articles, and quizzes."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Consecutive daily checkup streak count."
+        },
+        "streakFreezes": {
+          "type": "integer",
+          "description": "Number of Streak Freeze Shields held in reserve (0-3)."
+        },
+        "claimedMilestoneDays": {
+          "type": "array",
+          "description": "List of streak milestone day keys already awarded bonus drops."
+        },
+        "lastCheckupDate": {
+          "type": "string",
+          "description": "ISO local date (YYYY-MM-DD) of the last completed checkup day, or empty string."
+        },
+        "activeThemeId": {
+          "type": "string",
+          "description": "Currently selected app theme identifier."
+        },
+        "unlockedThemeIds": {
+          "type": "array",
+          "description": "List of unlocked custom theme IDs."
+        },
+        "unlockedBadgeIds": {
+          "type": "array",
+          "description": "List of earned consistency and milestone badge IDs."
+        },
+        "completedCheckupIdsToday": {
+          "type": "array",
+          "description": "IDs of security/privacy checkups completed for lastCheckupDate."
+        },
+        "readArticleIds": {
+          "type": "array",
+          "description": "IDs of security news articles read for bonus points."
+        },
+        "quizCompletedArticleIds": {
+          "type": "array",
+          "description": "IDs of security briefings whose comprehension quiz was passed."
+        },
+        "totalCheckupsCompleted": {
+          "type": "integer",
+          "description": "Lifetime count of completed security and privacy checkup tasks."
+        },
+        "totalArticlesRead": {
+          "type": "integer",
+          "description": "Lifetime count of security articles read."
+        },
+        "proUnlocked": {
+          "type": "boolean",
+          "description": "Whether the user owns the one-time ShieldPulse Pro lifetime unlock."
+        },
+        "proProductId": {
+          "type": "string",
+          "description": "Google Play one-time product ID that unlocked Pro."
+        },
+        "rankCardStyleId": {
+          "type": "string",
+          "description": "Selected visual style for shareable rank card exports."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "points",
+        "lifetimePoints",
+        "streakDays",
+        "streakFreezes",
+        "claimedMilestoneDays",
+        "lastCheckupDate",
+        "activeThemeId",
+        "unlockedThemeIds",
+        "unlockedBadgeIds",
+        "completedCheckupIdsToday",
+        "readArticleIds",
+        "quizCompletedArticleIds",
+        "totalCheckupsCompleted",
+        "totalArticlesRead",
+        "proUnlocked",
+        "proProductId",
+        "rankCardStyleId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RedemptionRecord": {
+      "title": "RedemptionRecord",
+      "description": "A reward redemption (security tool discount, coupon, custom theme, or streak perk) owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "rewardId": {
+          "type": "string",
+          "description": "Catalog reward identifier."
+        },
+        "title": {
+          "type": "string",
+          "description": "Reward display title."
+        },
+        "partnerName": {
+          "type": "string",
+          "description": "Security tool partner or ShieldPulse."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["DISCOUNT", "COUPON", "THEME", "STREAK_PERK"],
+          "description": "Type of reward."
+        },
+        "promoCode": {
+          "type": "string",
+          "description": "Redemption code or unlock confirmation token."
+        },
+        "pointsSpent": {
+          "type": "integer",
+          "description": "Points spent to claim this reward."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "rewardId",
+        "title",
+        "partnerName",
+        "category",
+        "promoCode",
+        "pointsSpent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyCheckupLog": {
+      "title": "DailyCheckupLog",
+      "description": "Per-day audit log of completed security and privacy checkups for streak tracking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "ISO date string YYYY-MM-DD."
+        },
+        "completedIds": {
+          "type": "array",
+          "description": "Checkup task IDs completed on this date."
+        },
+        "pointsEarned": {
+          "type": "integer",
+          "description": "Total points earned on this date."
+        },
+        "allCompleted": {
+          "type": "boolean",
+          "description": "Whether all daily checkups were finished."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "completedIds",
+        "pointsEarned",
+        "allCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public global ranking entry containing zero PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the ranked user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display alias."
+        },
+        "avatarInitials": {
+          "type": "string",
+          "description": "1-3 character initials for avatar."
+        },
+        "lifetimePoints": {
+          "type": "integer",
+          "description": "Total lifetime points used for global ranking."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Current consistency streak in days."
+        },
+        "checkupsCompleted": {
+          "type": "integer",
+          "description": "Total checkups completed."
+        },
+        "articlesRead": {
+          "type": "integer",
+          "description": "Total security articles read."
+        },
+        "badgeCount": {
+          "type": "integer",
+          "description": "Count of earned badges."
+        },
+        "rankTier": {
+          "type": "string",
+          "enum": ["Sentinel", "Guardian", "Vanguard", "Cipher", "Apex"],
+          "description": "Security mastery tier."
+        },
+        "featuredBadgeId": {
+          "type": "string",
+          "description": "Highlighted badge ID."
+        },
+        "publicVisible": {
+          "type": "boolean",
+          "description": "Whether the entry is visible on the global leaderboard."
+        },
+        "proSupporter": {
+          "type": "boolean",
+          "description": "Whether the user holds ShieldPulse Pro supporter status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "avatarInitials",
+        "lifetimePoints",
+        "streakDays",
+        "checkupsCompleted",
+        "articlesRead",
+        "badgeCount",
+        "rankTier",
+        "featuredBadgeId",
+        "publicVisible",
+        "proSupporter",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomCheckup": {
+      "title": "CustomCheckup",
+      "description": "User-created personal security checkup item unlocked with ShieldPulse Pro.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Custom security task title."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional reminder or verification note."
+        },
+        "category": {
+          "type": "string",
+          "description": "Security domain label."
+        },
+        "lastCompletedDate": {
+          "type": "string",
+          "description": "ISO local date YYYY-MM-DD when last completed, or empty."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "note",
+        "category",
+        "lastCompletedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user security profile, balance, streaks, freeze shields, and unlocked items."
+    },
+    "/users/{userId}/redemptions/{redemptionId}": {
+      "schema": { "$ref": "#/entities/RedemptionRecord" },
+      "description": "Owner-only redeemed security tool discounts, coupons, themes, and streak perks."
+    },
+    "/users/{userId}/checkup_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DailyCheckupLog" },
+      "description": "Owner-only daily checkup completion logs."
+    },
+    "/users/{userId}/custom_checkups/{checkupId}": {
+      "schema": { "$ref": "#/entities/CustomCheckup" },
+      "description": "Owner-only custom personal security checkups unlocked by Pro."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public global rankings readable by signed-in users and writable only by the owner."
+    }
+  }
+}

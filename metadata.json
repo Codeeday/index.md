@@ -1,0 +1,6 @@
+{
+  "name": "ShieldPulse",
+  "description": "Daily security and privacy checkups, news rewards, custom themes, badges, and global leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
